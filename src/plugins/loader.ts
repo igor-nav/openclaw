@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -550,7 +551,18 @@ export function loadOpenClawPlugins(options: PluginLoadOptions = {}): PluginRegi
 
     let mod: OpenClawPluginModule | null = null;
     try {
-      mod = getJiti()(safeSource) as OpenClawPluginModule;
+      // Use createRequire for plain JS plugins to
+      // avoid Jiti's 30s+ TypeScript init overhead.
+      if (safeSource.endsWith(".js") ||
+          safeSource.endsWith(".cjs")) {
+        const req = createRequire(
+          import.meta.url);
+        mod = req(
+          safeSource) as OpenClawPluginModule;
+      } else {
+        mod = getJiti()(
+          safeSource) as OpenClawPluginModule;
+      }
     } catch (err) {
       recordPluginError({
         logger,
